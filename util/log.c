@@ -236,20 +236,20 @@ static bool lk_trace_shm_init(void)
     }
     trace_shm_fd = shm_open(lk_trace_shm_name, O_CREAT | O_RDWR, 0600);
     if (trace_shm_fd < 0) {
-        warn_report("LKTrace shm_open(%s) failed: %s",
+        fprintf(stderr, "LKTrace shm_open(%s) failed: %s\n",
                     lk_trace_shm_name, strerror(errno));
         return false;
     }
     trace_shm_size = sizeof(LkTraceShm) + lk_trace_shm_capacity;
     if (ftruncate(trace_shm_fd, trace_shm_size) < 0) {
-        warn_report("LKTrace ftruncate failed: %s", strerror(errno));
+        fprintf(stderr, "LKTrace ftruncate failed: %s\n", strerror(errno));
         lk_trace_shm_cleanup();
         return false;
     }
     trace_shm = mmap(NULL, trace_shm_size, PROT_READ | PROT_WRITE,
                     MAP_SHARED, trace_shm_fd, 0);
     if (trace_shm == MAP_FAILED) {
-        warn_report("LKTrace mmap failed: %s", strerror(errno));
+        fprintf(stderr, "LKTrace mmap failed: %s\n", strerror(errno));
         lk_trace_shm_cleanup();
         return false;
     }
@@ -260,6 +260,8 @@ static bool lk_trace_shm_init(void)
     atomic_store(&trace_shm->tail, 0);
     return true;
 }
+
+static __thread GByteArray *lk_shm_buffer;
 
 static void lk_trace_shm_write(const void *buf, size_t len)
 {
@@ -325,7 +327,22 @@ long lk_trace_head(FILE *f)
 void lk_trace_submit(long offset, const trace_event_t *evt, FILE *f)
 {
     if (lk_trace_shm_enabled()) {
-        lk_trace_shm_write(evt, sizeof(*evt));
+        if (!lk_shm_buffer) {
+            lk_shm_buffer = g_byte_array_new();
+        }
+        /* Write Header + Payloads atomically (contiguous in ring buffer) */
+        size_t total_len = sizeof(*evt) + lk_shm_buffer->len;
+        uint8_t *packet = g_malloc(total_len);
+        
+        memcpy(packet, evt, sizeof(*evt));
+        if (lk_shm_buffer->len > 0) {
+            memcpy(packet + sizeof(*evt), lk_shm_buffer->data, lk_shm_buffer->len);
+        }
+        
+        lk_trace_shm_write(packet, total_len);
+        
+        g_free(packet);
+        g_byte_array_set_size(lk_shm_buffer, 0);
         return;
     }
      if (!f) {
@@ -348,8 +365,11 @@ void lk_trace_payload(uint16_t index,
         .size = size,
     };
     if (lk_trace_shm_enabled()) {
-        lk_trace_shm_write(&payload, sizeof(payload));
-        lk_trace_shm_write(buf, size);
+        if (!lk_shm_buffer) {
+            lk_shm_buffer = g_byte_array_new();
+        }
+        g_byte_array_append(lk_shm_buffer, (uint8_t *)&payload, sizeof(payload));
+        g_byte_array_append(lk_shm_buffer, (const uint8_t *)buf, size);
     } else if (f) {
         fwrite(&payload, sizeof(payload), 1, f);
         fwrite(buf, 1, size, f);
@@ -364,15 +384,34 @@ void lk_trace_init(trace_event_t *event)
     event->magic = LK_TRACE_MAGIC;
     event->headsize = sizeof(*event);
     event->totalsize = event->headsize;
+    if (lk_trace_shm_enabled() && lk_shm_buffer) {
+        g_byte_array_set_size(lk_shm_buffer, 0);
+    }
 }
 
 static void __attribute__((__constructor__)) startup(void)
 {
     qemu_mutex_init(&global_mutex);
     lk_trace_shm_config_from_env();
-    if (!lk_trace_shm_init()) {
-        trace_filename = g_strdup("lk_trace.data");
-        trace_file = fopen(trace_filename, "w");
+    if (lk_trace_shm_init()) {
+        fprintf(stderr, "LKTrace shared memory ready: name=%s size=%zu blocking=%s\n",
+                    lk_trace_shm_name,
+                    lk_trace_shm_capacity,
+                    lk_trace_shm_blocking ? "yes" : "no");
+        return;
+    }
+
+    if (lk_trace_use_shm) {
+        fprintf(stderr, "LKTrace shared memory requested but falling back to file logging\n");
+    }
+
+    trace_filename = g_strdup("lk_trace.data");
+    trace_file = fopen(trace_filename, "w");
+    if (trace_file) {
+        fprintf(stderr, "LKTrace file output: %s\n", trace_filename);
+    } else {
+        fprintf(stderr, "Failed to open LKTrace file %s: %s\n",
+                    trace_filename, strerror(errno));
     }
 }
 
