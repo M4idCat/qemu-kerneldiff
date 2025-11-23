@@ -407,12 +407,6 @@ static void __attribute__((__constructor__)) startup(void)
 
     trace_filename = g_strdup("lk_trace.data");
     trace_file = fopen(trace_filename, "w");
-    if (trace_file) {
-        fprintf(stderr, "LKTrace file output: %s\n", trace_filename);
-    } else {
-        fprintf(stderr, "Failed to open LKTrace file %s: %s\n",
-                    trace_filename, strerror(errno));
-    }
 }
 
 

@@ -366,6 +366,7 @@ target_ulong helper_sret(CPURISCVState *env)
                             src_priv, src_virt);
     }
     if (prev_priv == PRV_U && env->last_scause) {
+        /*
         trace_event_t evt;
         lk_trace_init(&evt);
         evt.inout = 1;
@@ -384,6 +385,13 @@ target_ulong helper_sret(CPURISCVState *env)
         handle_payload_out(cs, &evt, f);
         lk_trace_submit(offset, &evt, f);
         lk_trace_unlock(f);
+        */
+        trace_riscv_syscall_return(env_cpu(env), env->last_scause, env->sepc,
+                                   env->gpr[xA0], env->gpr[xA0 + 1], env->gpr[xA0 + 2],
+                                   env->gpr[xA0 + 3], env->gpr[xA0 + 4], env->gpr[xA0 + 5],
+                                   env->gpr[xA0 + 6], env->gpr[xA0 + 7],
+                                   env->gpr[xSP], env->last_a0, env->satp,
+                                   env->gpr[xTP], env->sscratch);
 
         env->last_scause = 0;
         env->last_a0 = 0;

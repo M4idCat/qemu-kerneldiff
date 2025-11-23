@@ -12,3 +12,5 @@ mseccfg_csr_write(uint64_t mhartid, uint64_t val) "hart %" PRIu64 ": write msecc
 
 # op_helper.c
 riscv_exception(uint32_t exception, const char *desc, uint64_t epc) "%u (%s) on epc 0x%"PRIx64""
+riscv_syscall_entry(void *cs, uint64_t scause, uint64_t epc, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7, uint64_t usp, uint64_t satp, uint64_t tp, uint64_t sscratch) "cs=%p scause=0x%"PRIx64" epc=0x%"PRIx64" a0=0x%"PRIx64" a1=0x%"PRIx64" a2=0x%"PRIx64" a3=0x%"PRIx64" a4=0x%"PRIx64" a5=0x%"PRIx64" a6=0x%"PRIx64" a7=0x%"PRIx64" usp=0x%"PRIx64" satp=0x%"PRIx64" tp=0x%"PRIx64" sscratch=0x%"PRIx64"
+riscv_syscall_return(void *cs, uint64_t scause, uint64_t epc, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7, uint64_t usp, uint64_t orig_a0, uint64_t satp, uint64_t tp, uint64_t sscratch) "cs=%p scause=0x%"PRIx64" epc=0x%"PRIx64" a0=0x%"PRIx64" a1=0x%"PRIx64" a2=0x%"PRIx64" a3=0x%"PRIx64" a4=0x%"PRIx64" a5=0x%"PRIx64" a6=0x%"PRIx64" a7=0x%"PRIx64" usp=0x%"PRIx64" orig_a0=0x%"PRIx64" satp=0x%"PRIx64" tp=0x%"PRIx64" sscratch=0x%"PRIx64"

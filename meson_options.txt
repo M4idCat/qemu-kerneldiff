@@ -283,7 +283,7 @@ option('fuse_lseek', type : 'feature', value : 'auto',
        description: 'SEEK_HOLE/SEEK_DATA support for FUSE exports')
 
 option('trace_backends', type: 'array', value: ['log'],
-       choices: ['dtrace', 'ftrace', 'log', 'nop', 'simple', 'syslog', 'ust'],
+       choices: ['dtrace', 'ftrace', 'log', 'nop', 'simple', 'syslog', 'ust', 'lktrace'],
        description: 'Set available tracing backends')
 
 option('alsa', type: 'feature', value: 'auto',

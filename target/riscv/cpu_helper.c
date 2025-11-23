@@ -2287,22 +2287,11 @@ void riscv_cpu_do_interrupt(CPUState *cs)
                   __func__, env->mhartid, async, cause, env->pc, tval,
                   riscv_cpu_get_trap_name(cause, async));
     if (env->priv ==PRV_U && cause == RISCV_EXCP_U_ECALL) {
-        trace_event_t evt;
-        lk_trace_init(&evt);
-        evt.inout = 0;
-        evt.cause = cause;
-        evt.epc = env->pc;
-        memcpy(evt.ax, &env->gpr[xA0], sizeof(evt.ax));
-        evt.usp = env->gpr[xSP];
-        evt.satp = env->satp;
-        evt.tp = env->gpr[xTP];
-        evt.sscratch = env->sscratch;
-
-        FILE *f = lk_trace_trylock();
-        long offset = lk_trace_head(f);
-        handle_payload_in(cs, &evt, f);
-        lk_trace_submit(offset, &evt, f);
-        lk_trace_unlock(f);
+        trace_riscv_syscall_entry(cs, cause, env->pc,
+                                  env->gpr[xA0], env->gpr[xA0 + 1], env->gpr[xA0 + 2],
+                                  env->gpr[xA0 + 3], env->gpr[xA0 + 4], env->gpr[xA0 + 5],
+                                  env->gpr[xA0 + 6], env->gpr[xA0 + 7],
+                                  env->gpr[xSP], env->satp, env->gpr[xTP], env->sscratch);
 
         if (env->gpr[xA7] != __NR_exit) {
             env->last_scause = RISCV_EXCP_U_ECALL;

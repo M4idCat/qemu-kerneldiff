@@ -48,6 +48,10 @@ struct Cli {
     /// Force the shared-memory reader to block until space is freed
     #[arg(long, default_value_t = false)]
     shm_block: bool,
+
+    /// Follow the trace output (like tail -f)
+    #[arg(short, long, default_value_t = false)]
+    follow: bool,
 }
 
 enum TraceInput {
@@ -102,20 +106,20 @@ fn main() {
             info!("Level: {}, SHM: {}, blocking: {}", level, name, blocking),
     }
 
-    if let Err(e) = analyse(input, level) {
+    if let Err(e) = analyse(input, level, cli.follow) {
         error!("analyse failed {}", e);
     }
 }
 
-fn analyse(input: TraceInput, level: usize) -> Result<()> {
+fn analyse(input: TraceInput, level: usize, follow: bool) -> Result<()> {
     match input {
         TraceInput::File(path) => {
             let file = File::open(&path)?;
-            dispatch(file, level, false)
+            dispatch(file, level, follow)
         }
         TraceInput::Shm { name, blocking } => {
             let reader = shm::ShmReader::open(&name, blocking)?;
-            dispatch(reader, level, false)
+            dispatch(reader, level, follow)
         }
     }
 }

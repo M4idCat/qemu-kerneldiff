@@ -2,7 +2,9 @@
  * Helper for tracing linux-syscall.
  */
 
+#include "qemu/osdep.h"
 #include "syscall_trace.h"
+#include "exec/cpu-common.h"
 
 static void formalize_str(uint8_t *data, size_t size)
 {

@@ -7,7 +7,7 @@
 
 #include "qemu/osdep.h"
 #include "qemu/log.h"
-#include "cpu.h"
+
 
 #define LK_NR_getcwd        17
 #define LK_NR_ioctl         29
@@ -33,6 +33,12 @@
 #define LK_NR_mprotect      226
 #define LK_NR_prlimit64     261
 #define LK_NR_getrandom     278
+
+/* 
+ * We cannot include target/riscv/cpu.h here because this file is included
+ * by common trace code.
+ * CPUState is defined in qemu/typedefs.h (via osdep.h).
+ */
 
 void handle_payload_in(CPUState *cs, trace_event_t *evt, FILE *f);
 void handle_payload_out(CPUState *cs, trace_event_t *evt, FILE *f);
